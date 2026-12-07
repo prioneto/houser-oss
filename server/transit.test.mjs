@@ -47,6 +47,13 @@ test('stop positions, platforms and town-prefixed names merge into one stop with
   assert.deepEqual(data.pois.map(({ category, name }) => [category, name]), [['food', 'Corner Café'], ['schools', 'North School']])
 })
 
+test('garden pools are left out; named or public pools stay', () => {
+  const pool = (id, tags) => ({ type: 'node', id, lon: 13.4, lat: 52.5, tags: { leisure: 'swimming_pool', ...tags } })
+  const data = normalizeTransit({ elements: [pool(1, {}), pool(2, { access: 'private' }), pool(3, { name: 'Hallenbad' }), pool(4, { access: 'yes' })] }, [13, 52, 14, 53])
+  assert.deepEqual(data.pois.map(({ name }) => name), ['Hallenbad', ''])
+  assert.match(partQuery('pois', [13, 52, 14, 53]), /\["access"!~"\^\(private\|no\)\$"\]/)
+})
+
 test('simplification drops vertices within tolerance and keeps real corners', () => {
   const straight = [[13.4, 52.5], [13.40001, 52.500001], [13.40002, 52.5], [13.40003, 52.500001], [13.4004, 52.5]]
   assert.deepEqual(simplifyPath(straight), [[13.4, 52.5], [13.4004, 52.5]])
