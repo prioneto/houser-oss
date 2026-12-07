@@ -25,7 +25,11 @@ export const poiCategories = {
   schools: { amenity: ['school', 'kindergarten', 'university', 'college'] },
 }
 
+// Garden pools are mapped too; only named or public ones are places to go.
+const privatePool = (tags) => tags.leisure === 'swimming_pool' && !String(tags.name ?? '').trim() && !/^(yes|public|permissive|customers)$/.test(tags.access ?? '')
+
 function poiCategory(tags = {}) {
+  if (privatePool(tags)) return null
   for (const [category, rule] of Object.entries(poiCategories)) {
     for (const [key, values] of Object.entries(rule)) if (values.includes(tags[key])) return category
   }
@@ -51,7 +55,7 @@ export function partQuery(part, bounds) {
   }
   const valuesByKey = {}
   for (const rule of Object.values(poiCategories)) for (const [key, values] of Object.entries(rule)) valuesByKey[key] = [...(valuesByKey[key] ?? []), ...values]
-  return `${head}(${Object.entries(valuesByKey).map(([key, values]) => `nwr["${key}"~"^(${values.join('|')})$"](${bbox});`).join('')});out tags center;`
+  return `${head}(${Object.entries(valuesByKey).map(([key, values]) => `nwr["${key}"~"^(${values.join('|')})$"]["access"!~"^(private|no)$"](${bbox});`).join('')});out tags center;`
 }
 
 export function countBusLines(raw) {
