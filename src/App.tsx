@@ -37,6 +37,14 @@ const isPoint = (value: unknown) => Array.isArray(value) && value.length === 2 &
 const isPlace = (value: unknown) => Boolean(value) && typeof value === 'object' && isPoint((value as Place).coordinates) && typeof (value as Place).name === 'string'
 const isList = <T,>(options: readonly T[]) => (value: unknown) => Array.isArray(value) && value.every((item) => options.includes(item as T))
 const oneOf = <T,>(options: readonly T[]) => (value: unknown) => options.includes(value as T)
+// Build with VITE_DEFAULT_CITY="Bern,7.4474,46.948" to open on another Swiss city.
+function defaultCity(): Place {
+  const [name = '', lon, lat] = String(import.meta.env.VITE_DEFAULT_CITY ?? '').split(',').map((part) => part.trim())
+  const coordinates = [Number(lon), Number(lat)]
+  if (!name || !isPoint(coordinates)) return ZURICH
+  return { id: `default-${name.toLowerCase()}`, name, detail: `${name}, Switzerland`, coordinates: coordinates as Coordinates, city: name, countryCode: 'CH' }
+}
+const DEFAULT_CITY = defaultCity()
 const defaultChoices: PlaceChoices = { supermarket: { hidden: [], walk: false }, gym: { hidden: [], walk: false } }
 const isChoices = (value: unknown) => Boolean(value) && typeof value === 'object' && dailyKinds.every((kind) => {
   const choice = (value as PlaceChoices)[kind]
@@ -55,7 +63,7 @@ function useMedia(query: string) {
 }
 
 export default function App() {
-  const [city, setCity] = useStoredState<Place>('houser.city', ZURICH, isPlace)
+  const [city, setCity] = useStoredState<Place>('houser.city', DEFAULT_CITY, isPlace)
   const [anchor, setAnchor] = useStoredState<Place | null>('houser.anchor', null, (value) => value === null || (isPlace(value) && distanceKm((value as Place).coordinates, city.coordinates) <= 60))
   const [mode, setMode] = useStoredState<TravelMode>('houser.mode', 'bike', oneOf(travelModes))
   const [minutes, setMinutes] = useStoredState<ReachMinutes>('houser.minutes', 30, oneOf(REACH_OPTIONS))
